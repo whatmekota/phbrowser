@@ -13,9 +13,9 @@ In playhound: **Settings → Plugins**. Add `whatmekota/phbrowser` under **Get p
 
 ## Using it
 
-The matching PlayHound desktop build loads uBlock Origin by default in the browser partition. The browser shows the active version or indicates basic filtering when the extension is unavailable. Electron has limited extension support, so the Chrome toolbar and dashboard are unavailable.
+playhound's desktop app (2.4.8 and newer) runs uBlock Origin in the browser's pages. The browser shows the active version or indicates basic filtering when the extension is unavailable. Electron has limited extension support, so the Chrome toolbar and dashboard are unavailable.
 
-Switching views leaves tabs running for background music. Close the tab to stop its audio. In Prism, choose Browser sync and set PlayHound’s motion source to Music.
+Switching views leaves tabs running for background music. Close the tab to stop its audio. In Prism, choose Browser sync and set playhound's motion source to Music.
 
 - Type an address, or words to search for. `example.com` opens over https, `localhost:8080` over http, anything else is searched for.
 - Back, forward, reload (stop while loading) and home are on the left of the address bar. The star bookmarks the page; your bookmarks sit under the bar, up to 12.
@@ -32,7 +32,7 @@ In **Settings → Plugins → Browser**: the home page, the search address (`%s`
 ## Privacy
 
 - Pages run in a **separate browsing session** of their own: cookies and logins are kept between runs, and kept apart from playhound's. Clearing it means removing playhound's `Partitions/browsing` folder from its data folder.
-- Most sites see a Chrome user agent. The updated desktop host uses its native user agent for YouTube playback. Requests go through the proxy set in playhound's Settings → Network, like the rest of the app.
+- Most sites see a Chrome user agent. playhound 2.4.8 and newer use the desktop app's own user agent for YouTube playback. Requests go through the proxy set in playhound's Settings → Network, like the rest of the app.
 - The pages are sandboxed and can't reach playhound or your files. They get no camera, microphone, location or notifications. Links meant for a new tab open in the same page; nothing opens in your system browser.
 - The plugin stores only its settings, your bookmarks and the last address, in playhound.
 
@@ -52,7 +52,7 @@ MIT
 
 ## Desktop browser shortcuts
 
-The matching PlayHound desktop build forwards browser shortcuts while a page has focus. They also work in the address bar. Command can replace Ctrl on macOS.
+playhound's desktop app (2.4.8 and newer) forwards browser shortcuts while a page has focus. They also work in the address bar. Command can replace Ctrl on macOS.
 
 | Shortcut | Action |
 | --- | --- |
@@ -67,4 +67,4 @@ The matching PlayHound desktop build forwards browser shortcuts while a page has
 | Alt+Left / Alt+Right / Alt+Home | Back / forward / home |
 | Ctrl+plus / Ctrl+minus / Ctrl+0 | Zoom in / out / reset |
 
-The four-tab limit is shared across PlayHound web views. Ctrl+K and panic keys remain PlayHound shortcuts.
+The four-tab limit is shared across playhound's web views. Ctrl+K and the panic keys stay playhound's.
