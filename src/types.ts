@@ -410,6 +410,8 @@ export type MotionFilter = (pos: number, info: { axis: string, t: number }) => n
 
 /** What a web view shows, as of its last change. */
 export interface WebViewState {
+  /** Version of the active uBlock Origin extension, null for the built-in fallback. */
+  ublock?: string | null
   /** The page's address; '' before anything has loaded. */
   url: string
   title: string
@@ -432,6 +434,8 @@ export interface WebViewState {
 }
 
 export interface WebViewOptions {
+  /** Forward standard browser chords to the attached element as keydown events. */
+  browserShortcuts?: boolean
   /** Load this page at once (http or https). */
   url?: string
   /** The page's zoom, 1 = 100% (0.25–5). */

@@ -2,6 +2,11 @@
 export const CSS = `
 .phb { display: flex; flex-direction: column; flex: 1; min-height: 0; gap: 6px; padding: 8px 10px 10px; color: var(--text); font-size: 12.5px; }
 .phb * { box-sizing: border-box; }
+.phb-tabs { display: flex; gap: 4px; min-width: 0; align-items: center; overflow-x: auto; }
+.phb-tab { display: flex; align-items: center; flex: 0 1 190px; min-width: 68px; border-radius: var(--radius-sm, 6px); background: var(--bg-850); color: var(--text-muted); }
+.phb-tab[data-current] { color: var(--text); background: var(--accent-soft); box-shadow: inset 0 -2px var(--accent); }
+.phb-pick { flex: 1; min-width: 0; text-align: left; padding: 0 10px; height: 30px; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.phb-tabs .phb-btn { font-size: 18px; }
 .phb-bar { display: flex; align-items: center; gap: 4px; min-width: 0; }
 .phb-btn { flex: none; width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: var(--radius-sm, 6px); background: none; color: var(--text-muted); cursor: pointer; transition: background var(--dur-fast, 120ms), color var(--dur-fast, 120ms); }
 .phb-btn:hover:not(:disabled) { background: var(--bg-800); color: var(--text); }
@@ -12,6 +17,7 @@ export const CSS = `
 .phb-addr:focus { border-color: var(--accent); background: var(--bg-900); }
 .phb-addr::placeholder { color: var(--text-faint); }
 .phb-info { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 22px; padding: 0 4px; }
+.phb-blocker { flex: none; color: var(--text-muted); font-size: 12px; }
 .phb-title { flex: 1; min-width: 0; color: var(--text-muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .phb-error { color: var(--danger); }
 .phb-link { flex: none; padding: 0 2px; border: 0; background: none; color: var(--text-muted); font: inherit; font-size: 12px; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }

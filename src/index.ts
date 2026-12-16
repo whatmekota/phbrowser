@@ -26,6 +26,8 @@ export default function activate(ctx: PluginContext) {
   const home = () => webUrl(setting('home')) ?? DEFAULT_HOME
   const zoom = () => Math.max(0.5, Math.min(2, (Number(ctx.settings.get('zoom')) || 100) / 100))
 
+  const tabs: WebViewHandle[] = []
+  const closed: string[] = []
   let view: WebViewHandle | null = null
   let bookmarks: Bookmark[] = []
   let lastUrl: string | null = null
@@ -43,7 +45,7 @@ export default function activate(ctx: PluginContext) {
     }
   })()
 
-  ctx.settings.onChange(() => view?.setZoom(zoom()))
+  ctx.settings.onChange(() => tabs.forEach(tab => tab.setZoom(zoom())))
 
   function go(url: string) {
     view?.navigate(url)
@@ -63,6 +65,7 @@ export default function activate(ctx: PluginContext) {
       }
 
       root.innerHTML = `
+        <div class="phb-tabs" role="group" aria-label="Browser tabs"></div>
         <div class="phb-bar">
           <button type="button" class="phb-btn" data-act="back" aria-label="Back" title="Back">${BACK}</button>
           <button type="button" class="phb-btn" data-act="forward" aria-label="Forward" title="Forward">${FORWARD}</button>
@@ -75,6 +78,7 @@ export default function activate(ctx: PluginContext) {
         <div class="phb-marks" hidden></div>
         <div class="phb-info">
           <span class="phb-title"></span>
+          <span class="phb-blocker" hidden></span>
           <button type="button" class="phb-link" data-act="retry" hidden>Try again</button>
         </div>
         <div class="phb-frame">
@@ -109,7 +113,8 @@ export default function activate(ctx: PluginContext) {
 
       if (!view || view.destroyed) {
         try {
-          view = ctx.webview.create({ zoom: zoom() })
+          view = ctx.webview.create({ browserShortcuts: true, zoom: zoom() })
+          tabs.push(view)
         }
         catch (err) {
           frame.textContent = `Can't open a page: ${err instanceof Error ? err.message : String(err)}`
@@ -121,7 +126,7 @@ export default function activate(ctx: PluginContext) {
             first.navigate(lastUrl ?? home())
         })
       }
-      const v = view
+      let v: WebViewHandle = view
       v.attach(frame)
 
       let s: WebViewState = v.state()
@@ -223,6 +228,10 @@ export default function activate(ctx: PluginContext) {
       }
 
       function render() {
+        const protection = $('.phb-blocker')
+        protection.hidden = s.ublock === undefined
+        protection.textContent = s.ublock ? 'uBlock Origin' : 'Basic ad blocking'
+        protection.title = s.ublock ? `uBlock Origin ${s.ublock} is active in all tabs` : 'uBlock Origin unavailable. Using PlayHound’s built-in blocker.'
         btn('back').disabled = !s.canGoBack
         btn('forward').disabled = !s.canGoForward
         const reload = btn('reload')
@@ -235,6 +244,7 @@ export default function activate(ctx: PluginContext) {
         if (s.error) {
           title.textContent = `Couldn't open the page: ${s.error.description || `error ${s.error.code}`}`
           title.classList.add('phb-error')
+          return false
         }
         else {
           title.textContent = s.title || (s.loading ? 'Loading…' : '')
@@ -272,14 +282,197 @@ export default function activate(ctx: PluginContext) {
       }
       redraw = render
 
-      const stopState = v.onState((next) => {
-        if (next.url && next.url !== s.url) {
-          lastUrl = next.url
-          void ctx.storage.set('last', next.url).catch(() => {})
+      const strip = $<HTMLDivElement>('.phb-tabs')
+      const subscriptions = new Map<WebViewHandle, () => void>()
+      function remember(url: string) {
+        if (url && url !== lastUrl) {
+          lastUrl = url
+          void ctx.storage.set('last', url).catch(() => {})
         }
-        s = next
-        render()
-      })
+      }
+
+      function select(tab: WebViewHandle) {
+        if (v !== tab && !v.destroyed)
+          v.attach(null)
+        v = tab
+        view = tab
+        s = tab.state()
+        addr.value = shownAddress(s.url)
+        remember(s.url)
+        setManaging(false)
+        renderTabs()
+      }
+
+      function close(tab: WebViewHandle) {
+        const index = tabs.indexOf(tab)
+        if (index < 0)
+          return
+        const url = webUrl(tab.state().url)
+        if (url) {
+          closed.push(url)
+          if (closed.length > 12)
+            closed.shift()
+        }
+        subscriptions.get(tab)?.()
+        subscriptions.delete(tab)
+        tabs.splice(index, 1)
+        tab.destroy()
+        if (!tabs.length) {
+          view = null
+          lastUrl = null
+          void ctx.storage.del('last').catch(() => {})
+          openTab('')
+        }
+        else if (tab === v)
+          select(tabs[Math.min(index, tabs.length - 1)])
+        else
+          renderTabs()
+      }
+
+      function listen(tab: WebViewHandle) {
+        let label = tab.state().title || tab.state().url
+        subscriptions.set(tab, tab.onState((next) => {
+          if (tab === v) {
+            remember(next.url)
+            s = next
+            render()
+          }
+          if (label !== (next.title || next.url)) {
+            label = next.title || next.url
+            renderTabs()
+          }
+        }))
+      }
+
+      function openTab(url = home()) {
+        if (tabs.length >= 4) {
+          title.textContent = 'Four tabs are open. Close one to open another.'
+          return false
+        }
+        try {
+          const tab = ctx.webview.create({ browserShortcuts: true, zoom: zoom(), ...(url ? { url } : {}) })
+          tabs.push(tab)
+          listen(tab)
+          select(tab)
+          addr.focus()
+          addr.select()
+          return true
+        }
+        catch (err) {
+          title.textContent = err instanceof Error ? err.message : String(err)
+          title.classList.add('phb-error')
+        }
+      }
+
+      function renderTabs() {
+        strip.replaceChildren()
+        for (const tab of tabs) {
+          const state = tab.state()
+          const label = state.title || shownAddress(state.url) || 'New tab'
+          const item = document.createElement('div')
+          item.className = 'phb-tab'
+          item.toggleAttribute('data-current', tab === v)
+          const pick = document.createElement('button')
+          pick.type = 'button'
+          pick.className = 'phb-pick'
+          pick.textContent = label
+          pick.title = label
+          pick.setAttribute('aria-pressed', String(tab === v))
+          pick.onclick = () => select(tab)
+          item.append(pick)
+          if (tabs.length > 1) {
+            const x = document.createElement('button')
+            x.type = 'button'
+            x.className = 'phb-btn'
+            x.textContent = '×'
+            x.title = 'Close tab (Ctrl+W)'
+            x.setAttribute('aria-label', 'Close ' + label)
+            x.onclick = () => close(tab)
+            item.append(x)
+          }
+          strip.append(item)
+        }
+        const add = document.createElement('button')
+        add.type = 'button'
+        add.className = 'phb-btn'
+        add.textContent = '+'
+        add.title = 'New tab (Ctrl+T)'
+        add.setAttribute('aria-label', add.title)
+        add.disabled = tabs.length >= 4
+        add.onclick = () => openTab()
+        strip.append(add)
+      }
+      // Chromium pages have a separate focus context. PlayHound forwards
+      // just these browser chords to the attached frame while it is visible.
+      function shortcut(e: KeyboardEvent) {
+        if (e.isComposing || e.defaultPrevented || !root.isConnected || ctx.safety.panicked())
+          return
+        const target = e.target as HTMLElement | null
+        if (target && target !== document.body && target !== document.documentElement && !root.contains(target))
+          return
+        if (!root.getClientRects().length || root.closest('[inert]') || document.querySelector('[aria-modal=true]:not([hidden])'))
+          return
+        const code = e.code
+        let run: (() => void) | undefined
+        const command = e.ctrlKey || e.metaKey
+        if (command && !e.altKey && !(e.ctrlKey && e.metaKey)) {
+          if (code === 'Tab' || (!e.shiftKey && (code === 'PageUp' || code === 'PageDown'))) {
+            const delta = e.shiftKey || code === 'PageUp' ? -1 : 1
+            run = () => select(tabs[(tabs.indexOf(v) + tabs.length + delta) % tabs.length])
+          }
+          else if (code === 'KeyT' && e.shiftKey) {
+            run = () => {
+              const url = closed.at(-1)
+              if (url && openTab(url))
+                closed.pop()
+            }
+          }
+          else if (code === 'Equal' || code === 'NumpadAdd') {
+            run = () => ctx.settings.set('zoom', Math.min(200, Math.round(zoom() * 100) + 10))
+          }
+          else if (!e.shiftKey) {
+            if (code === 'KeyT')
+              run = () => openTab()
+            else if (code === 'KeyW')
+              run = () => close(v)
+            else if (code === 'KeyL')
+              run = () => { addr.focus(); addr.select() }
+            else if (code === 'KeyR')
+              run = () => v.reload()
+            else if (code === 'KeyD')
+              run = () => btn('mark').click()
+            else if (/^Digit[1-9]$/.test(code))
+              run = () => {
+                const tab = code === 'Digit9' ? tabs.at(-1) : tabs[Number(code[5]) - 1]
+                if (tab)
+                  select(tab)
+              }
+            else if (code === 'Digit0')
+              run = () => ctx.settings.set('zoom', 100)
+            else if (code === 'Minus' || code === 'NumpadSubtract')
+              run = () => ctx.settings.set('zoom', Math.max(50, Math.round(zoom() * 100) - 10))
+          }
+        }
+        else if (!command && !e.shiftKey) {
+          if (!e.altKey && code === 'F5')
+            run = () => v.reload()
+          if (e.altKey && code === 'ArrowLeft')
+            run = () => v.back()
+          if (e.altKey && code === 'ArrowRight')
+            run = () => v.forward()
+          if (e.altKey && code === 'Home')
+            run = () => go(home())
+        }
+        if (run) {
+          e.preventDefault()
+          e.stopImmediatePropagation()
+          if (!e.repeat)
+            run()
+        }
+      }
+      window.addEventListener('keydown', shortcut, true)
+      tabs.forEach(listen)
+      renderTabs()
 
       root.addEventListener('click', (e) => {
         const act = (e.target as HTMLElement).closest<HTMLElement>('[data-act]')?.dataset.act
@@ -327,9 +520,11 @@ export default function activate(ctx: PluginContext) {
 
       render()
       return () => {
-        stopState()
+        window.removeEventListener('keydown', shortcut, true)
+        subscriptions.forEach(stop => stop())
         redraw = null
-        v.attach(null)
+        if (!v.destroyed)
+          v.attach(null)
         root.remove()
       }
     },
