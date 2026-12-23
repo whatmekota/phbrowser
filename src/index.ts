@@ -2,7 +2,7 @@ import type { Bookmark } from './bookmarks'
 import type { PluginContext, WebViewHandle, WebViewState } from './types'
 import { addressFor, DEFAULT_HOME, DEFAULT_SEARCH, shownAddress, webUrl } from './address'
 import { bookmarkLabel, isBookmarked, moveBookmark, readBookmarks, removeBookmark, renameBookmark, toggleBookmark } from './bookmarks'
-import { BACK, DOWN, FORWARD, GLOBE, HOME, MARKS, PENCIL, RELOAD, STAR, STAR_ON, STOP, TRASH, UP } from './icons'
+import { BACK, CLOSE, DOWN, FORWARD, GLOBE, HOME, MARKS, PENCIL, PLUS, RELOAD, STAR, STAR_ON, STOP, TRASH, UP } from './icons'
 import { CSS } from './style'
 
 /**
@@ -415,7 +415,7 @@ export default function activate(ctx: PluginContext) {
             const x = document.createElement('button')
             x.type = 'button'
             x.className = 'phb-btn'
-            x.textContent = '×'
+            x.innerHTML = CLOSE
             x.title = 'Close tab (Ctrl+W)'
             x.setAttribute('aria-label', 'Close ' + label)
             x.onclick = () => close(tab)
@@ -426,7 +426,7 @@ export default function activate(ctx: PluginContext) {
         const add = document.createElement('button')
         add.type = 'button'
         add.className = 'phb-btn'
-        add.textContent = '+'
+        add.innerHTML = PLUS
         add.title = 'New tab (Ctrl+T)'
         add.setAttribute('aria-label', add.title)
         add.disabled = tabs.length >= 4

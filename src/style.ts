@@ -3,16 +3,18 @@ export const CSS = `
 .phb { display: flex; flex-direction: column; flex: 1; min-height: 0; gap: 6px; padding: 8px 10px 10px; color: var(--text); font-size: 12.5px; }
 .phb * { box-sizing: border-box; }
 .phb-tabs { display: flex; gap: 4px; min-width: 0; align-items: center; overflow-x: auto; }
-.phb-tab { display: flex; align-items: center; flex: 0 1 190px; min-width: 68px; border-radius: var(--radius-sm, 6px); background: var(--bg-850); color: var(--text-muted); }
+.phb-tab { display: flex; align-items: center; flex: 0 1 190px; min-width: 68px; border-radius: var(--radius-sm, 6px); background: var(--bg-850); color: var(--text-muted); transition: background var(--dur-fast, 120ms), color var(--dur-fast, 120ms); }
+.phb-tab:hover:not([data-current]) { background: var(--bg-800); color: var(--text); }
 .phb-tab[data-current] { color: var(--text); background: var(--accent-soft); box-shadow: inset 0 -2px var(--accent); }
 .phb-pick { flex: 1; min-width: 0; text-align: left; padding: 0 10px; height: 30px; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.phb-tabs .phb-btn { font-size: 18px; }
+.phb-pick:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: var(--radius-sm, 6px); }
+.phb-tab .phb-btn { width: 22px; height: 22px; margin-right: 4px; }
 .phb-bar { display: flex; align-items: center; gap: 4px; min-width: 0; }
 .phb-btn { flex: none; width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: var(--radius-sm, 6px); background: none; color: var(--text-muted); cursor: pointer; transition: background var(--dur-fast, 120ms), color var(--dur-fast, 120ms); }
 .phb-btn:hover:not(:disabled) { background: var(--bg-800); color: var(--text); }
 .phb-btn:disabled { opacity: .35; cursor: default; }
 .phb-btn[aria-pressed=true] { color: var(--accent); }
-.phb-btn:focus-visible, .phb-addr:focus-visible, .phb-mark:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--accent-soft); }
+.phb-btn:focus-visible, .phb-addr:focus-visible, .phb-mark:focus-visible, .phb-pill:focus-visible, .phb-open:focus-visible, .phb-link:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--accent-soft); }
 .phb-addr { flex: 1; min-width: 0; height: 30px; padding: 0 12px; border-radius: 99px; border: 1px solid var(--border); background: var(--bg-850); color: var(--text); font: inherit; font-size: 13px; }
 .phb-addr:focus { border-color: var(--accent); background: var(--bg-900); }
 .phb-addr::placeholder { color: var(--text-faint); }
