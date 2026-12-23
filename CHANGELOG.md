@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.1
+
+For playhound 2.2.8 and newer (plugin API 7).
+
+- **Try again** shows when a page fails to load. It never did: the error line was drawn and the rest of the bar was skipped, so the star and the bookmarks bar could be stale too.
+- The line saying that four tabs are open stays four seconds, instead of going at the page's next update.
+- Tabs close and open with drawn icons, light up under the pointer, and show keyboard focus.
+- The bookmarks bar and list are built again only when the bookmarks change, so hover and the bar's scroll position hold while a page loads.
+
 ## 0.4.0
 
 For playhound 2.2.8 and newer (plugin API 7); the shortcuts and the uBlock Origin label need playhound 2.4.8. Thanks to FapLandPartyDev.
