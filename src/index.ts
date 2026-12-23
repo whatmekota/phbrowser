@@ -244,7 +244,6 @@ export default function activate(ctx: PluginContext) {
         if (s.error) {
           title.textContent = `Couldn't open the page: ${s.error.description || `error ${s.error.code}`}`
           title.classList.add('phb-error')
-          return false
         }
         else {
           title.textContent = s.title || (s.loading ? 'Loading…' : '')
