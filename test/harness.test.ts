@@ -63,4 +63,35 @@ describe('Browser on a fake playhound', () => {
     assert.equal(p.el.querySelectorAll('.phb-mark').length, 1)
     p.leave()
   })
+
+  it('leaves the bookmarks bar as it is while the page reports its loading', async () => {
+    const p = await open({ bookmarks: [{ url: 'https://one.example/', title: 'One' }, { url: 'https://two.example/', title: 'Two' }] })
+    p.view().set({ url: 'https://two.example/', loading: true })
+    const chips = [...p.el.querySelectorAll('.phb-mark')]
+    assert.equal(chips.length, 2)
+    p.view().set({ title: 'Two', loading: false })
+    assert.deepEqual([...p.el.querySelectorAll('.phb-mark')], chips)
+    // A bookmark taken out builds it again.
+    p.one('[data-act="mark"]').click()
+    assert.deepEqual([...p.el.querySelectorAll('.phb-mark')].map(c => c.textContent), ['One'])
+    p.leave()
+  })
+
+  it('keeps the word about four tabs in sight while the page goes on reporting', async () => {
+    const p = await open()
+    const add = () => [...p.el.querySelectorAll<HTMLButtonElement>('.phb-tabs > .phb-btn')].at(-1)!
+    add().click()
+    add().click()
+    add().click()
+    assert.equal(p.f.views.length, 4)
+    assert.equal(add().disabled, true)
+    // Ctrl+T goes the same way as the button, and is not held back by it.
+    // (happy-dom lays nothing out: the page is said to be in sight.)
+    p.one('.phb').getClientRects = () => [{}] as unknown as DOMRectList
+    document.body.dispatchEvent(new win.KeyboardEvent('keydown', { code: 'KeyT', ctrlKey: true, bubbles: true }) as unknown as Event)
+    assert.match(p.one('.phb-title').textContent!, /Four tabs are open/)
+    p.f.views.at(-1)!.set({ title: 'A page', loading: false })
+    assert.match(p.one('.phb-title').textContent!, /Four tabs are open/)
+    p.leave()
+  })
 })

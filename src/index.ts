@@ -14,6 +14,9 @@ import { CSS } from './style'
  * The page is made once and kept while the plugin is on: leaving the stage
  * hides it, coming back finds it where it was.
  */
+/** How long a word from the browser itself stays in the page-title line. */
+const NOTICE_MS = 4000
+
 export default function activate(ctx: PluginContext) {
   ctx.ui.style(CSS)
   ctx.ui.settings([
@@ -138,17 +141,40 @@ export default function activate(ctx: PluginContext) {
       let managing = false
       /** The bookmark being renamed. */
       let renaming: string | null = null
+      /** The bookmarks the bar and the list were last built from: they are built again only when these change. */
+      let barOf: Bookmark[] | null = null
+      let listOf: Bookmark[] | null = null
+      /**
+       * A word from the browser itself (four tabs are open, a tab would not
+       * open), in the page-title line. Kept a few seconds: the page's own
+       * updates come all the time and would wipe it at once.
+       */
+      let notice: { text: string, bad: boolean } | null = null
+      let noticeTimer: ReturnType<typeof setTimeout> | undefined
+      function say(text: string, bad = false) {
+        notice = { text, bad }
+        clearTimeout(noticeTimer)
+        noticeTimer = setTimeout(() => {
+          notice = null
+          render()
+        }, NOTICE_MS)
+        render()
+      }
 
       function setManaging(on: boolean) {
         managing = on
         renaming = null
+        listOf = null
         v.attach(on ? null : frame)
         render()
       }
 
-      function renderList() {
+      function renderList(force = false) {
         const add = btn('add')
         add.disabled = !s.url || isBookmarked(bookmarks, s.url)
+        if (!force && listOf === bookmarks)
+          return
+        listOf = bookmarks
         if (!bookmarks.length) {
           const empty = document.createElement('li')
           empty.className = 'phb-empty'
@@ -178,6 +204,7 @@ export default function activate(ctx: PluginContext) {
               else if (e.key === 'Escape') {
                 e.stopPropagation()
                 renaming = null
+                listOf = null
                 render()
               }
             })
@@ -217,7 +244,7 @@ export default function activate(ctx: PluginContext) {
             open,
             tool(PENCIL, 'Rename', () => {
               renaming = b.url
-              renderList()
+              renderList(true)
             }),
             tool(UP, 'Move up', () => save(moveBookmark(bookmarks, b.url, -1)), i === 0),
             tool(DOWN, 'Move down', () => save(moveBookmark(bookmarks, b.url, 1)), i === bookmarks.length - 1),
@@ -241,14 +268,14 @@ export default function activate(ctx: PluginContext) {
         if (document.activeElement !== addr)
           addr.value = shownAddress(s.url)
         progress.toggleAttribute('data-on', s.loading)
-        if (s.error) {
-          title.textContent = `Couldn't open the page: ${s.error.description || `error ${s.error.code}`}`
-          title.classList.add('phb-error')
-        }
-        else {
-          title.textContent = s.title || (s.loading ? 'Loading…' : '')
-          title.classList.remove('phb-error')
-        }
+        const line = notice
+          ? notice.text
+          : s.error
+            ? `Couldn't open the page: ${s.error.description || `error ${s.error.code}`}`
+            : s.title || (s.loading ? 'Loading…' : '')
+        if (title.textContent !== line)
+          title.textContent = line
+        title.classList.toggle('phb-error', notice ? notice.bad : !!s.error)
         retry.hidden = !s.error
         const marked = !!s.url && isBookmarked(bookmarks, s.url)
         const mark = btn('mark')
@@ -265,6 +292,12 @@ export default function activate(ctx: PluginContext) {
         if (managing && renaming === null)
           renderList()
         marks.hidden = !bookmarks.length
+        // The page's updates come many times a second while it loads: the
+        // bar is the same through all of them, and stays as it is (with the
+        // pointer's hover and where it was scrolled to).
+        if (barOf === bookmarks)
+          return
+        barOf = bookmarks
         marks.replaceChildren(...bookmarks.map((b) => {
           const chip = document.createElement('button')
           chip.type = 'button'
@@ -345,7 +378,7 @@ export default function activate(ctx: PluginContext) {
 
       function openTab(url = home()) {
         if (tabs.length >= 4) {
-          title.textContent = 'Four tabs are open. Close one to open another.'
+          say('Four tabs are open. Close one to open another.')
           return false
         }
         try {
@@ -358,8 +391,7 @@ export default function activate(ctx: PluginContext) {
           return true
         }
         catch (err) {
-          title.textContent = err instanceof Error ? err.message : String(err)
-          title.classList.add('phb-error')
+          say(err instanceof Error ? err.message : String(err), true)
         }
       }
 
@@ -520,6 +552,7 @@ export default function activate(ctx: PluginContext) {
       render()
       return () => {
         window.removeEventListener('keydown', shortcut, true)
+        clearTimeout(noticeTimer)
         subscriptions.forEach(stop => stop())
         redraw = null
         if (!v.destroyed)
