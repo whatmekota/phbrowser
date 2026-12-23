@@ -3,6 +3,7 @@ import type { PluginContext, WebViewHandle, WebViewState } from './types'
 import { addressFor, DEFAULT_HOME, DEFAULT_SEARCH, shownAddress, webUrl } from './address'
 import { bookmarkLabel, isBookmarked, moveBookmark, readBookmarks, removeBookmark, renameBookmark, toggleBookmark } from './bookmarks'
 import { BACK, CLOSE, DOWN, FORWARD, GLOBE, HOME, MARKS, PENCIL, PLUS, RELOAD, STAR, STAR_ON, STOP, TRASH, UP } from './icons'
+import { withKit } from './kit'
 import { CSS } from './style'
 
 /**
@@ -18,7 +19,7 @@ import { CSS } from './style'
 const NOTICE_MS = 4000
 
 export default function activate(ctx: PluginContext) {
-  ctx.ui.style(CSS)
+  ctx.ui.style(withKit(CSS))
   ctx.ui.settings([
     { key: 'home', type: 'text', label: 'Home page', placeholder: DEFAULT_HOME, default: DEFAULT_HOME },
     { key: 'search', type: 'text', label: 'Search with', hint: 'A web address with %s where the words go.', placeholder: DEFAULT_SEARCH, default: DEFAULT_SEARCH },
@@ -63,35 +64,35 @@ export default function activate(ctx: PluginContext) {
       el.append(root)
 
       if (!ctx.webview.available) {
-        root.innerHTML = '<div class="phb-view">The browser needs the playhound desktop app.</div>'
+        root.innerHTML = '<div class="ph-empty phb-view">The browser needs the playhound desktop app.</div>'
         return () => root.remove()
       }
 
       root.innerHTML = `
         <div class="phb-tabs" role="group" aria-label="Browser tabs"></div>
         <div class="phb-bar">
-          <button type="button" class="phb-btn" data-act="back" aria-label="Back" title="Back">${BACK}</button>
-          <button type="button" class="phb-btn" data-act="forward" aria-label="Forward" title="Forward">${FORWARD}</button>
-          <button type="button" class="phb-btn" data-act="reload" aria-label="Reload" title="Reload">${RELOAD}</button>
-          <button type="button" class="phb-btn" data-act="home" aria-label="Home" title="Home">${HOME}</button>
-          <input class="phb-addr" type="text" spellcheck="false" autocomplete="off" placeholder="Search or type an address" aria-label="Address">
-          <button type="button" class="phb-btn" data-act="mark" aria-label="Bookmark this page" title="Bookmark this page" aria-pressed="false">${STAR}</button>
-          <button type="button" class="phb-btn" data-act="manage" aria-label="Bookmarks" title="Bookmarks" aria-pressed="false">${MARKS}</button>
+          <button type="button" class="ph-btn is-ghost is-icon phb-btn" data-act="back" aria-label="Back" title="Back">${BACK}</button>
+          <button type="button" class="ph-btn is-ghost is-icon phb-btn" data-act="forward" aria-label="Forward" title="Forward">${FORWARD}</button>
+          <button type="button" class="ph-btn is-ghost is-icon phb-btn" data-act="reload" aria-label="Reload" title="Reload">${RELOAD}</button>
+          <button type="button" class="ph-btn is-ghost is-icon phb-btn" data-act="home" aria-label="Home" title="Home">${HOME}</button>
+          <input class="ph-input phb-addr" type="text" spellcheck="false" autocomplete="off" placeholder="Search or type an address" aria-label="Address">
+          <button type="button" class="ph-btn is-ghost is-icon phb-btn" data-act="mark" aria-label="Bookmark this page" title="Bookmark this page" aria-pressed="false">${STAR}</button>
+          <button type="button" class="ph-btn is-ghost is-icon phb-btn" data-act="manage" aria-label="Bookmarks" title="Bookmarks" aria-pressed="false">${MARKS}</button>
         </div>
         <div class="phb-marks" hidden></div>
         <div class="phb-info">
           <span class="phb-title"></span>
           <span class="phb-blocker" hidden></span>
-          <button type="button" class="phb-link" data-act="retry" hidden>Try again</button>
+          <button type="button" class="ph-link phb-link" data-act="retry" hidden>Try again</button>
         </div>
         <div class="phb-frame">
-          <div class="phb-progress"><i></i></div>
+          <div class="ph-progress is-busy phb-progress"><i></i></div>
           <div class="phb-view"></div>
           <div class="phb-manage" hidden>
             <div class="phb-manage-head">
               <b>Bookmarks</b>
-              <button type="button" class="phb-pill" data-act="add">${STAR} Add this page</button>
-              <button type="button" class="phb-pill" data-act="done">Back to the page</button>
+              <button type="button" class="ph-btn is-sm phb-pill" data-act="add">${STAR} Add this page</button>
+              <button type="button" class="ph-btn is-sm phb-pill" data-act="done">Back to the page</button>
             </div>
             <ul class="phb-list"></ul>
           </div>
@@ -177,7 +178,7 @@ export default function activate(ctx: PluginContext) {
         listOf = bookmarks
         if (!bookmarks.length) {
           const empty = document.createElement('li')
-          empty.className = 'phb-empty'
+          empty.className = 'ph-empty phb-empty'
           empty.textContent = 'No bookmarks yet. The star next to the address bookmarks the page you are on.'
           list.replaceChildren(empty)
           return
@@ -187,7 +188,7 @@ export default function activate(ctx: PluginContext) {
           li.className = 'phb-item'
           if (renaming === b.url) {
             const input = document.createElement('input')
-            input.className = 'phb-rename'
+            input.className = 'ph-input phb-rename'
             input.value = b.title
             input.placeholder = bookmarkLabel({ url: b.url, title: '' }, 60)
             input.setAttribute('aria-label', 'Name')
@@ -232,7 +233,7 @@ export default function activate(ctx: PluginContext) {
           const tool = (icon: string, label: string, fn: () => void, disabled = false) => {
             const t = document.createElement('button')
             t.type = 'button'
-            t.className = 'phb-btn'
+            t.className = 'ph-btn is-ghost is-icon is-sm phb-btn'
             t.innerHTML = icon
             t.title = label
             t.setAttribute('aria-label', label)
@@ -414,7 +415,7 @@ export default function activate(ctx: PluginContext) {
           if (tabs.length > 1) {
             const x = document.createElement('button')
             x.type = 'button'
-            x.className = 'phb-btn'
+            x.className = 'ph-btn is-ghost is-icon is-sm phb-btn'
             x.innerHTML = CLOSE
             x.title = 'Close tab (Ctrl+W)'
             x.setAttribute('aria-label', 'Close ' + label)
@@ -425,7 +426,7 @@ export default function activate(ctx: PluginContext) {
         }
         const add = document.createElement('button')
         add.type = 'button'
-        add.className = 'phb-btn'
+        add.className = 'ph-btn is-ghost is-icon phb-btn'
         add.innerHTML = PLUS
         add.title = 'New tab (Ctrl+T)'
         add.setAttribute('aria-label', add.title)

@@ -14,6 +14,7 @@ const win = new Window()
 const g = globalThis as any
 g.document = win.document
 g.window = win
+g.getComputedStyle = win.getComputedStyle.bind(win)
 g.requestAnimationFrame = (fn: () => void) => setTimeout(fn, 0)
 
 const tick = () => new Promise(r => setTimeout(r, 0))
